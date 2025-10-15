@@ -1,0 +1,16 @@
+{
+  "name": "simulado-concurso",
+  "version": "1.0.0",
+  "description": "Servidor para o simulado de concursos",
+  "main": "servidor.js",
+  "scripts": {
+    "start": "node servidor.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}
+

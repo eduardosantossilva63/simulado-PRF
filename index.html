@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulado para Concursos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <div id="menu-principal" class="w-full max-w-2xl">
+        <div class="bg-white rounded-xl shadow-lg p-8 text-center">
+            <h1 class="text-3xl font-bold text-gray-800 mb-4">Simulado para Concursos</h1>
+            <p class="text-gray-600 mb-8">Escolha um modo de estudo para começar.</p>
+            <div class="flex flex-col md:flex-row gap-4 justify-center">
+                <button onclick="iniciarModoEstudo()" class="w-full md:w-auto bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg hover:bg-blue-700 transition duration-300 shadow-md">
+                    Modo Estudo
+                </button>
+                <button onclick="iniciarModoSimulado()" class="w-full md:w-auto bg-green-600 text-white font-semibold py-3 px-6 rounded-lg hover:bg-green-700 transition duration-300 shadow-md">
+                    Iniciar Simulado
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODO ESTUDO (Inicialmente escondido) -->
+    <div id="modo-estudo" class="w-full max-w-2xl bg-white rounded-xl shadow-lg p-6 md:p-8 hidden">
+        <button onclick="voltarAoMenu()" class="text-blue-600 hover:underline mb-4">&larr; Voltar ao menu</button>
+        <div class="text-center">
+            <h1 class="text-2xl md:text-3xl font-bold text-gray-800">Modo Estudo</h1>
+            <p class="text-gray-600 mt-2 mb-6">Selecione uma disciplina e teste os seus conhecimentos!</p>
+        </div>
+
+        <div class="bg-gray-50 rounded-lg p-4 flex justify-around text-center mb-6">
+            <div>
+                <p class="text-sm text-gray-500">Acertos</p>
+                <p id="placar-acertos" class="text-2xl font-bold text-green-600">0</p>
+            </div>
+            <div>
+                <p class="text-sm text-gray-500">Erros</p>
+                <p id="placar-erros" class="text-2xl font-bold text-red-600">0</p>
+            </div>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-4 items-center">
+            <select id="seletor-disciplina" class="w-full md:flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <option>Carregando disciplinas...</option>
+            </select>
+            <button id="btn-buscar" onclick="buscarQuestao()" class="w-full md:w-auto bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg hover:bg-blue-700 transition duration-300 shadow-md">
+                Buscar Questão
+            </button>
+        </div>
+
+        <div id="area-questao" class="mt-6 p-6 border-t border-gray-200 min-h-[200px] flex items-center justify-center">
+            <p id="texto-questao" class="text-gray-700 text-lg text-center">Selecione uma disciplina e clique em "Buscar Questão" para começar.</p>
+        </div>
+
+        <div id="area-botoes-resposta" class="flex gap-4 mt-4 hidden">
+            <button id="btn-certo" onclick="responder('Certo')" class="flex-1 bg-green-500 text-white font-bold py-4 rounded-lg hover:bg-green-600 transition duration-300 text-lg shadow-sm">Certo</button>
+            <button id="btn-errado" onclick="responder('Errado')" class="flex-1 bg-red-500 text-white font-bold py-4 rounded-lg hover:bg-red-600 transition duration-300 text-lg shadow-sm">Errado</button>
+        </div>
+        
+        <div id="area-feedback" class="mt-6 p-4 rounded-lg text-center hidden">
+            <p id="texto-feedback" class="font-medium"></p>
+        </div>
+
+        <div class="mt-6 border-t pt-4 text-center">
+             <button id="btn-revisao" onclick="iniciarRevisao()" class="bg-yellow-500 text-white font-semibold py-2 px-5 rounded-lg hover:bg-yellow-600 transition disabled:bg-gray-300" disabled>
+                Revisar Erradas (<span id="contador-revisao">0</span>)
+            </button>
+        </div>
+    </div>
+    
+    <!-- MODO SIMULADO (Inicialmente escondido) -->
+    <div id="modo-simulado" class="w-full max-w-4xl bg-white rounded-xl shadow-lg p-6 md:p-8 hidden">
+        <button onclick="voltarAoMenu()" class="text-blue-600 hover:underline mb-4">&larr; Voltar ao menu</button>
+        <div id="simulado-ativo">
+            <div class="flex justify-between items-center border-b pb-4 mb-4">
+                <h1 class="text-2xl font-bold text-gray-800">Modo Simulado</h1>
+                <div class="text-right">
+                    <p class="text-sm text-gray-500">Tempo Restante</p>
+                    <p id="cronometro" class="text-2xl font-bold text-blue-600">01:00:00</p>
+                </div>
+            </div>
+            <div id="simulado-area-questao" class="p-4 bg-gray-50 rounded-lg min-h-[150px] flex flex-col justify-center">
+                <p id="simulado-contador" class="text-sm text-gray-500 mb-2"></p>
+                <p id="simulado-texto-questao" class="text-gray-800 text-lg"></p>
+            </div>
+            <div id="simulado-botoes-resposta" class="flex gap-4 mt-6">
+                <button onclick="responderSimulado('Certo')" class="flex-1 border-2 border-green-500 text-green-500 font-bold py-3 rounded-lg hover:bg-green-500 hover:text-white transition">Certo</button>
+                <button onclick="responderSimulado('Errado')" class="flex-1 border-2 border-red-500 text-red-500 font-bold py-3 rounded-lg hover:bg-red-500 hover:text-white transition">Errado</button>
+                <button onclick="responderSimulado(null)" class="flex-1 border-2 border-gray-400 text-gray-500 font-bold py-3 rounded-lg hover:bg-gray-400 hover:text-white transition">Pular</button>
+            </div>
+            <div class="flex justify-between mt-8">
+                <button onclick="navegarQuestao(-1)" id="btn-anterior" class="bg-gray-200 text-gray-700 font-semibold py-2 px-5 rounded-lg hover:bg-gray-300 transition">&larr; Anterior</button>
+                <button onclick="finalizarSimulado()" id="btn-finalizar" class="bg-red-600 text-white font-semibold py-2 px-5 rounded-lg hover:bg-red-700 transition">Finalizar Simulado</button>
+                <button onclick="navegarQuestao(1)" id="btn-proxima" class="bg-blue-600 text-white font-semibold py-2 px-5 rounded-lg hover:bg-blue-700 transition">Próxima &rarr;</button>
+            </div>
+        </div>
+
+        <!-- TELA DE RESULTADOS DO SIMULADO (CORRIGIDA) -->
+        <div id="simulado-resultados" class="hidden text-center">
+             <h2 class="text-3xl font-bold text-gray-800 mb-2">Resultado do Simulado</h2>
+             <p class="text-gray-500 mb-6">Pontuação calculada no estilo Cebraspe (1 errada anula 1 certa).</p>
+             <div class="bg-gray-50 rounded-lg p-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-center mb-8">
+                <div>
+                    <p class="text-sm font-semibold text-gray-500">ACERTOS</p>
+                    <p id="resultado-acertos" class="text-3xl font-bold text-green-600"></p>
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-gray-500">ERROS</p>
+                    <p id="resultado-erros" class="text-3xl font-bold text-red-600"></p>
+                </div>
+                 <div>
+                    <p class="text-sm font-semibold text-gray-500">EM BRANCO</p>
+                    <p id="resultado-branco" class="text-3xl font-bold text-gray-600"></p>
+                </div>
+                <div class="col-span-2 md:col-span-1 border-t-2 md:border-t-0 md:border-l-2 pt-4 md:pt-0 md:pl-4 flex flex-col justify-center">
+                    <p class="text-sm font-semibold text-gray-500">PONTUAÇÃO LÍQUIDA</p>
+                    <p id="resultado-pontuacao-liquida" class="text-4xl font-bold text-blue-600"></p>
+                </div>
+            </div>
+            <h3 class="text-xl font-semibold text-left mb-4">Revisão das Questões</h3>
+            <div id="lista-resultados" class="space-y-4 text-left max-h-[50vh] overflow-y-auto pr-2"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+
+        // --- Variáveis Globais ---
+        let questaoAtual = null;
+        let acertos = 0;
+        let erros = 0;
+        let questoesErradas = [];
+        let emModoRevisao = false;
+        let historicoQuestoesVistas = {};
+        
+        // --- Variáveis do Modo Simulado ---
+        let simuladoQuestoes = [];
+        let simuladoRespostas = [];
+        let questaoSimuladoAtual = 0;
+        let cronometroInterval;
+
+        // --- Funções de Navegação e UI ---
+        
+        function iniciarModoEstudo() {
+            document.getElementById('menu-principal').classList.add('hidden');
+            document.getElementById('modo-estudo').classList.remove('hidden');
+            document.getElementById('modo-estudo').classList.add('fade-in');
+            if(Object.keys(historicoQuestoesVistas).length === 0) {
+                carregarDisciplinas();
+            }
+        }
+        
+        function voltarAoMenu() {
+            document.getElementById('modo-estudo').classList.add('hidden');
+            document.getElementById('modo-simulado').classList.add('hidden');
+            document.getElementById('menu-principal').classList.remove('hidden');
+            document.getElementById('menu-principal').classList.add('fade-in');
+            resetarSimulado();
+        }
+
+        async function carregarDisciplinas() {
+            try {
+                const response = await fetch(`${API_URL}/disciplinas`);
+                if (!response.ok) throw new Error('Falha ao carregar disciplinas');
+                const disciplinas = await response.json();
+                
+                const seletor = document.getElementById('seletor-disciplina');
+                seletor.innerHTML = '<option value="">Selecione a disciplina</option>';
+                disciplinas.forEach(d => {
+                    seletor.innerHTML += `<option value="${d}">${d}</option>`;
+                    if (!historicoQuestoesVistas[d]) {
+                        historicoQuestoesVistas[d] = [];
+                    }
+                });
+            } catch (error) {
+                console.error('Erro:', error);
+                document.getElementById('seletor-disciplina').innerHTML = '<option>Erro ao carregar</option>';
+            }
+        }
+
+        // --- Lógica do Modo Estudo ---
+
+        async function buscarQuestao() {
+            if (emModoRevisao) {
+                if (questoesErradas.length > 0) {
+                    questaoAtual = questoesErradas[0];
+                    mostrarQuestao();
+                } else {
+                    finalizarRevisao();
+                }
+                return;
+            }
+
+            const seletor = document.getElementById('seletor-disciplina');
+            const disciplina = seletor.value;
+            if (!disciplina) {
+                mostrarFeedback('Selecione uma disciplina primeiro.', 'red');
+                return;
+            }
+
+            document.getElementById('btn-buscar').disabled = true;
+            document.getElementById('texto-questao').innerText = 'Buscando nova questão...';
+            document.getElementById('area-botoes-resposta').classList.add('hidden');
+            document.getElementById('area-feedback').classList.add('hidden');
+
+            try {
+                const response = await fetch(`${API_URL}/questao/${encodeURIComponent(disciplina)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ vistas: historicoQuestoesVistas[disciplina] })
+                });
+
+                if (!response.ok) throw new Error('Não foi possível buscar a questão. O servidor pode estar com problemas.');
+                
+                questaoAtual = await response.json();
+
+                if (!historicoQuestoesVistas[disciplina].includes(questaoAtual.id)){
+                    historicoQuestoesVistas[disciplina].push(questaoAtual.id);
+                } else {
+                    historicoQuestoesVistas[disciplina] = [questaoAtual.id];
+                }
+                
+                mostrarQuestao();
+
+            } catch (error) {
+                mostrarFeedback(error.message, 'red');
+                document.getElementById('texto-questao').innerText = 'Erro ao carregar. Tente novamente.';
+            } finally {
+                document.getElementById('btn-buscar').disabled = false;
+            }
+        }
+        
+        function mostrarQuestao() {
+            document.getElementById('texto-questao').innerText = questaoAtual.enunciado;
+            document.getElementById('area-botoes-resposta').classList.remove('hidden');
+            document.getElementById('area-feedback').classList.add('hidden');
+            document.getElementById('btn-certo').disabled = false;
+            document.getElementById('btn-errado').disabled = false;
+        }
+
+        async function responder(respostaUsuario) {
+            document.getElementById('btn-certo').disabled = true;
+            document.getElementById('btn-errado').disabled = true;
+
+            const disciplina = emModoRevisao ? questoesErradas[0].disciplina : document.getElementById('seletor-disciplina').value;
+
+            try {
+                const response = await fetch(`${API_URL}/verificar-resposta`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        questaoId: questaoAtual.id,
+                        respostaUsuario: respostaUsuario,
+                        disciplina: disciplina
+                    })
+                });
+                const resultado = await response.json();
+                
+                if (resultado.acertou) {
+                    mostrarFeedback(resultado.justificativa, 'green');
+                    if (!emModoRevisao) {
+                        acertos++;
+                        document.getElementById('placar-acertos').innerText = acertos;
+                    } else {
+                        questoesErradas.shift();
+                        atualizarContadorRevisao();
+                    }
+                } else {
+                    mostrarFeedback(resultado.justificativa, 'red');
+                    if (!emModoRevisao) {
+                        erros++;
+                        document.getElementById('placar-erros').innerText = erros;
+                        const questaoComDisciplina = {...questaoAtual, disciplina: disciplina };
+                        if (!questoesErradas.some(q => q.id === questaoComDisciplina.id)) {
+                             questoesErradas.push(questaoComDisciplina);
+                        }
+                        atualizarContadorRevisao();
+                    }
+                }
+
+                if (emModoRevisao) {
+                    setTimeout(buscarQuestao, 2000);
+                }
+
+            } catch (error) {
+                mostrarFeedback('Erro ao verificar resposta.', 'red');
+            }
+        }
+
+        function mostrarFeedback(texto, cor) {
+            const areaFeedback = document.getElementById('area-feedback');
+            const textoFeedback = document.getElementById('texto-feedback');
+            areaFeedback.className = `mt-6 p-4 rounded-lg text-center fade-in bg-${cor}-100 text-${cor}-800`;
+            textoFeedback.innerText = texto;
+            areaFeedback.classList.remove('hidden');
+        }
+
+        function iniciarRevisao() {
+            if (questoesErradas.length === 0) return;
+            emModoRevisao = true;
+            document.getElementById('seletor-disciplina').disabled = true;
+            document.getElementById('btn-buscar').innerText = 'Próxima Revisão';
+            document.getElementById('btn-revisao').classList.add('bg-gray-400', 'cursor-not-allowed');
+            document.getElementById('btn-revisao').classList.remove('bg-yellow-500', 'hover:bg-yellow-600');
+            buscarQuestao();
+        }
+
+        function finalizarRevisao() {
+            emModoRevisao = false;
+            document.getElementById('seletor-disciplina').disabled = false;
+            document.getElementById('btn-buscar').innerText = 'Buscar Questão';
+            document.getElementById('texto-questao').innerText = 'Parabéns, você revisou todos os seus erros!';
+            document.getElementById('area-botoes-resposta').classList.add('hidden');
+            mostrarFeedback('Revisão concluída com sucesso!', 'green');
+        }
+
+        function atualizarContadorRevisao() {
+            const contador = document.getElementById('contador-revisao');
+            const btnRevisao = document.getElementById('btn-revisao');
+            contador.innerText = questoesErradas.length;
+            btnRevisao.disabled = questoesErradas.length === 0;
+        }
+
+        // --- Lógica do Modo Simulado ---
+        
+        async function iniciarModoSimulado() {
+            document.getElementById('menu-principal').classList.add('hidden');
+            document.getElementById('modo-simulado').classList.remove('hidden');
+            document.getElementById('modo-simulado').classList.add('fade-in');
+
+            try {
+                const response = await fetch(`${API_URL}/simulado`);
+                if (!response.ok) throw new Error('Falha ao carregar o simulado.');
+                simuladoQuestoes = await response.json();
+                simuladoRespostas = new Array(simuladoQuestoes.length).fill(null);
+                questaoSimuladoAtual = 0;
+                mostrarQuestaoSimulado();
+                iniciarCronometro(60 * 60); // 60 minutos
+            } catch (error) {
+                document.getElementById('simulado-area-questao').innerHTML = `<p class="text-red-500 text-center">${error.message}</p>`;
+            }
+        }
+
+        function mostrarQuestaoSimulado() {
+            const questao = simuladoQuestoes[questaoSimuladoAtual];
+            document.getElementById('simulado-contador').innerText = `Questão ${questaoSimuladoAtual + 1} de ${simuladoQuestoes.length}`;
+            document.getElementById('simulado-texto-questao').innerText = questao.enunciado;
+            
+            document.getElementById('btn-anterior').disabled = (questaoSimuladoAtual === 0);
+            document.getElementById('btn-proxima').disabled = (questaoSimuladoAtual === simuladoQuestoes.length - 1);
+
+            const botoes = ['Certo', 'Errado'];
+            botoes.forEach(val => {
+                const btn = document.querySelector(`#simulado-botoes-resposta button[onclick="responderSimulado('${val}')"]`);
+                if (simuladoRespostas[questaoSimuladoAtual] === val) {
+                    btn.classList.add('bg-blue-600', 'text-white');
+                } else {
+                    btn.classList.remove('bg-blue-600', 'text-white');
+                }
+            });
+        }
+
+        function responderSimulado(resposta) {
+            simuladoRespostas[questaoSimuladoAtual] = resposta;
+            if (questaoSimuladoAtual < simuladoQuestoes.length - 1) {
+                navegarQuestao(1);
+            } else {
+                 mostrarQuestaoSimulado(); 
+            }
+        }
+
+        function navegarQuestao(direcao) {
+            const novaPosicao = questaoSimuladoAtual + direcao;
+            if (novaPosicao >= 0 && novaPosicao < simuladoQuestoes.length) {
+                questaoSimuladoAtual = novaPosicao;
+                mostrarQuestaoSimulado();
+            }
+        }
+        
+        function iniciarCronometro(duracao) {
+            let timer = duracao;
+            cronometroInterval = setInterval(() => {
+                let horas = parseInt(timer / 3600, 10);
+                let minutos = parseInt((timer % 3600) / 60, 10);
+                let segundos = parseInt(timer % 60, 10);
+
+                horas = horas < 10 ? "0" + horas : horas;
+                minutos = minutos < 10 ? "0" + minutos : minutos;
+                segundos = segundos < 10 ? "0" + segundos : segundos;
+
+                document.getElementById('cronometro').textContent = `${horas}:${minutos}:${segundos}`;
+
+                if (--timer < 0) {
+                    clearInterval(cronometroInterval);
+                    finalizarSimulado();
+                }
+            }, 1000);
+        }
+
+        async function finalizarSimulado() {
+            clearInterval(cronometroInterval);
+            
+            const respostasParaEnviar = simuladoRespostas
+                .map((resposta, index) => ({
+                    questaoId: simuladoQuestoes[index].id,
+                    resposta: resposta
+                }));
+            
+            const idsSimulado = simuladoQuestoes.map(q => q.id);
+
+            try {
+                const response = await fetch(`${API_URL}/corrigir-simulado`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ respostas: respostasParaEnviar, idsSimulado: idsSimulado })
+                });
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.erro || 'Falha ao corrigir o simulado.');
+                }
+                const resultado = await response.json();
+                mostrarResultados(resultado);
+            } catch (error) {
+                 const areaQuestao = document.getElementById('simulado-area-questao');
+                 areaQuestao.innerHTML = `<p class="text-red-500 text-center">${error.message}</p>`;
+                 document.getElementById('simulado-botoes-resposta').classList.add('hidden');
+                 document.getElementById('btn-anterior').classList.add('hidden');
+                 document.getElementById('btn-proxima').classList.add('hidden');
+            }
+        }
+
+        function mostrarResultados(resultado) {
+            document.getElementById('simulado-ativo').classList.add('hidden');
+            document.getElementById('simulado-resultados').classList.remove('hidden');
+
+            document.getElementById('resultado-acertos').innerText = resultado.acertos;
+            document.getElementById('resultado-erros').innerText = resultado.erros;
+            document.getElementById('resultado-branco').innerText = resultado.emBranco;
+            
+            const pontuacaoEl = document.getElementById('resultado-pontuacao-liquida');
+            pontuacaoEl.innerText = resultado.pontuacaoLiquida;
+            if (resultado.pontuacaoLiquida < 0) {
+                pontuacaoEl.classList.remove('text-blue-600');
+                pontuacaoEl.classList.add('text-red-600');
+            } else {
+                 pontuacaoEl.classList.remove('text-red-600');
+                pontuacaoEl.classList.add('text-blue-600');
+            }
+
+            const listaResultados = document.getElementById('lista-resultados');
+            listaResultados.innerHTML = '';
+
+            resultado.resultados.forEach((item, index) => {
+                const isBlank = item.respostaUsuario === null;
+                const corIcone = item.acertou ? 'text-green-500' : 'text-red-500';
+                const icone = item.acertou ? '&#10003;' : '&#10007;';
+                
+                let respostaFormatada;
+                if (isBlank) {
+                    respostaFormatada = `<span class="font-bold text-gray-500">Em branco</span>`;
+                } else {
+                    respostaFormatada = `<span class="font-bold ${corIcone}">${item.respostaUsuario} ${icone}</span>`;
+                }
+
+                listaResultados.innerHTML += `
+                    <div class="border rounded-lg p-4 bg-white ${isBlank ? 'opacity-60' : ''}">
+                        <p class="font-semibold text-gray-800">${index + 1}. [${item.disciplina}] ${item.enunciado}</p>
+                        <p class="mt-2">Sua resposta: ${respostaFormatada}</p>
+                        <p>Resposta correta: <span class="font-bold">${item.respostaCorreta}</span></p>
+                        ${!item.acertou && !isBlank ? `<p class="mt-2 text-sm text-gray-600 bg-gray-50 p-2 rounded"><b>Justificativa:</b> ${item.justificativa}</p>` : ''}
+                    </div>
+                `;
+            });
+        }
+
+        function resetarSimulado() {
+            clearInterval(cronometroInterval);
+            simuladoQuestoes = [];
+            simuladoRespostas = [];
+            questaoSimuladoAtual = 0;
+            document.getElementById('simulado-ativo').classList.remove('hidden');
+            document.getElementById('simulado-resultados').classList.add('hidden');
+        }
+
+        // Inicialização
+        window.onload = () => {
+             document.getElementById('menu-principal').classList.remove('hidden');
+        };
+
+    </script>
+</body>
+</html>
+
