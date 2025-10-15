@@ -141,7 +141,8 @@
     </div>
 
     <script>
-       const API_URL = '[https://simulado-prf-servidor.onrender.com](https://simulado-prf-servidor.onrender.com)'; // https://simulado-prf.onrender.com
+        // O URL do seu servidor online foi inserido aqui.
+        const API_URL = 'https://simulado-prf-servidor.onrender.com';
 
         // --- Variáveis Globais ---
         let questaoAtual = null;
@@ -179,7 +180,7 @@
         async function carregarDisciplinas() {
             try {
                 const response = await fetch(`${API_URL}/disciplinas`);
-                if (!response.ok) throw new Error('Falha ao carregar disciplinas');
+                if (!response.ok) throw new Error('Falha ao carregar disciplinas. Verifique se o servidor online está ativo.');
                 const disciplinas = await response.json();
                 
                 const seletor = document.getElementById('seletor-disciplina');
@@ -192,7 +193,9 @@
                 });
             } catch (error) {
                 console.error('Erro:', error);
-                document.getElementById('seletor-disciplina').innerHTML = '<option>Erro ao carregar</option>';
+                const seletor = document.getElementById('seletor-disciplina');
+                seletor.innerHTML = '<option>Erro ao carregar</option>';
+                mostrarFeedback(error.message, 'red');
             }
         }
 
@@ -503,6 +506,8 @@
         // Inicialização
         window.onload = () => {
              document.getElementById('menu-principal').classList.remove('hidden');
+             // Pré-carrega as disciplinas em segundo plano
+             carregarDisciplinas();
         };
 
     </script>
